@@ -1,20 +1,20 @@
-
 function NoteCard({
     note,
     handleEdit,
     deleteNote,
     togglePin,
-    changeColor
+    changeColor,
+    toggleArchive
 }) {
 
     const colors = [
         "#ffffff",
-        "#fff3b0",
-        "#d8f3dc",
-        "#dbeafe",
-        "#fce7f3",
-        "#ede9fe",
-        "#ffddd2"
+        "#eecd17",
+        "#1bd437",
+        "#076ff7",
+        "#ee0a30",
+        "#97f50b",
+        "#06daf2"
     ];
 
     return (
@@ -23,8 +23,6 @@ function NoteCard({
             className="note-card"
             style={{ backgroundColor: note.color }}
         >
-
-           
 
             <div className="note-header">
 
@@ -41,15 +39,11 @@ function NoteCard({
 
             </div>
 
-           
-
             <p>{note.content}</p>
-
-         
 
             <div className="color-options">
 
-                {colors.map((color) => (
+                {colors.map(color => (
 
                     <button
                         key={color}
@@ -65,7 +59,6 @@ function NoteCard({
 
             </div>
 
-      
             <div className="note-actions">
 
                 <button
@@ -80,6 +73,13 @@ function NoteCard({
                     onClick={() => deleteNote(note.id)}
                 >
                     Delete
+                </button>
+
+                <button
+                    className="archive-btn"
+                    onClick={() => toggleArchive(note.id)}
+                >
+                    {note.archived ? "Unarchive" : "Archive"}
                 </button>
 
             </div>

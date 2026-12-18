@@ -1,4 +1,3 @@
-
 function Trash({
     notes,
     restoreNote,
@@ -19,9 +18,9 @@ function Trash({
 
             ) : (
 
-                <div className="notes-list">
+                <div className="notes-grid">
 
-                    {notes.map((note) => (
+                    {notes.map(note => (
 
                         <div
                             className="note-card"
@@ -46,16 +45,7 @@ function Trash({
 
                                 <button
                                     className="delete-btn"
-                                    onClick={() => {
-                                        const confirmDelete =
-                                            window.confirm(
-                                                "Delete permanently?"
-                                            );
-
-                                        if (confirmDelete) {
-                                            permanentDelete(note.id);
-                                        }
-                                    }}
+                                    onClick={() => permanentDelete(note.id)}
                                 >
                                     Delete Permanently
                                 </button>
@@ -67,6 +57,7 @@ function Trash({
                     ))}
 
                 </div>
+
             )}
 
         </div>

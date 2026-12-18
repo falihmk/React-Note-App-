@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 function NoteForm({
@@ -11,7 +10,8 @@ function NoteForm({
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
 
-    
+    const [submitting, setSubmitting] = useState(false);
+
     useEffect(() => {
 
         if (editNote) {
@@ -24,8 +24,7 @@ function NoteForm({
 
     }, [editNote]);
 
-   
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
 
         e.preventDefault();
 
@@ -39,17 +38,26 @@ function NoteForm({
             return;
         }
 
-        if (editNote) {
-            updateNote(title.trim(), content.trim());
-        } else {
-            addNote(title.trim(), content.trim());
-        }
+        try {
 
-        setTitle("");
-        setContent("");
+            setSubmitting(true);
+
+            if (editNote) {
+                await updateNote(title.trim(), content.trim());
+            } else {
+                await addNote(title.trim(), content.trim());
+            }
+
+            setTitle("");
+            setContent("");
+
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setSubmitting(false);
+        }
     }
 
-   
     function handleCancel() {
         setTitle("");
         setContent("");
@@ -57,9 +65,11 @@ function NoteForm({
     }
 
     return (
+
         <form className="note-form" onSubmit={handleSubmit}>
+
             <h2 className="form-heading">
-                Create a New Note
+                {editNote ? "Edit Note" : "Create a New Note"}
             </h2>
 
             <input
@@ -79,8 +89,12 @@ function NoteForm({
 
             <div className="form-buttons">
 
-                <button type="submit">
-                    {editNote ? "Update Note" : "Add Note"}
+                <button type="submit" disabled={submitting}>
+                    {submitting
+                        ? "Saving..."
+                        : editNote
+                            ? "Update Note"
+                            : "Add Note"}
                 </button>
 
                 {editNote && (

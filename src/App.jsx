@@ -5,132 +5,169 @@ import NoteForm from "./NoteForm";
 import NoteList from "./NoteList";
 import Trash from "./Trash";
 
+import { useNotes } from "./context/NotesContext";
+
 import "./component.css";
 
 function App() {
-    const [notes, setNotes] = useState([]);
+
+    const {
+        notes,
+        loading,
+        error,
+        createNote,
+        updateNote,
+        deleteNote,
+        toggleArchive,
+        searchNotes
+    } = useNotes();
+
     const [editNote, setEditNote] = useState(null);
     const [activeTab, setActiveTab] = useState("notes");
-
     const [darkMode, setDarkMode] = useState(false);
+    const [search, setSearch] = useState("");
 
     function toggleTheme() {
         setDarkMode(prev => !prev);
     }
 
+    async function addNote(title, content) {
+        try {
+            await createNote({
+                title,
+                content,
+                color: "#ffffff",
+                tags: []
+            });
 
-    function addNote(title, content) {
-        const newNote = {
-            id: Date.now(),
-            title,
-            content,
-            color: "#ffffff",
-            isPinned: false,
-            isTrashed: false
-        };
-
-        setNotes(prev => [newNote, ...prev]);
+        } catch (error) {
+            console.error("Failed to create note:", error);
+        }
     }
-
 
     function handleEdit(note) {
         setEditNote(note);
         setActiveTab("notes");
     }
 
-    function updateNote(title, content) {
-        setNotes(prev =>
-            prev.map(note =>
-                note.id === editNote.id
-                    ? { ...note, title, content }
-                    : note
-            )
-        );
+    async function handleUpdate(title, content) {
+        if (!editNote) return;
 
-        setEditNote(null);
+        try {
+            await updateNote(String(editNote.id), {
+                title,
+                content
+            });
+
+            setEditNote(null);
+
+        } catch (error) {
+            console.error("Failed to update note:", error);
+        }
     }
-
 
     function cancelEdit() {
         setEditNote(null);
     }
 
+    async function handleDelete(id) {
+        try {
+            await updateNote(String(id), {
+                isTrashed: true,
+                isPinned: false
+            });
 
-    function deleteNote(id) {
-        setNotes(prev =>
-            prev.map(note =>
-                note.id === id
-                    ? { ...note, isTrashed: true, isPinned: false }
-                    : note
-            )
-        );
+            if (editNote?.id === id) {
+                setEditNote(null);
+            }
 
-        if (editNote && editNote.id === id) {
-            setEditNote(null);
+        } catch (error) {
+            console.error("Failed to move note to trash:", error);
         }
     }
 
+    async function restoreNote(id) {
+        try {
+            await updateNote(String(id), {
+                isTrashed: false
+            });
 
-    function restoreNote(id) {
-        setNotes(prev =>
-            prev.map(note =>
-                note.id === id
-                    ? { ...note, isTrashed: false }
-                    : note
-            )
-        );
-    }
-
-
-    function permanentDelete(id) {
-        const confirmDelete = window.confirm(
-            "Are you sure you want to permanently delete this note?"
-        );
-
-        if (confirmDelete) {
-            setNotes(prev =>
-                prev.filter(note => note.id !== id)
-            );
+        } catch (error) {
+            console.error("Failed to restore note:", error);
         }
     }
 
+    async function permanentDelete(id) {
 
-    function togglePin(id) {
-        setNotes(prev =>
-            prev.map(note =>
-                note.id === id
-                    ? { ...note, isPinned: !note.isPinned }
-                    : note
-            )
-        );
+        try {
+            await deleteNote(String(id));
+
+        } catch (error) {
+            console.error("Failed to permanently delete note:", error);
+        }
     }
 
+    async function togglePin(id) {
+        const note = notes.find(note => note.id === id);
 
-    function changeColor(id, color) {
-        setNotes(prev =>
-            prev.map(note =>
-                note.id === id
-                    ? { ...note, color }
-                    : note
-            )
-        );
+        if (!note) return;
+
+        try {
+            await updateNote(String(id), {
+                isPinned: !note.isPinned
+            });
+
+        } catch (error) {
+            console.error("Failed to update pin:", error);
+        }
     }
 
+    async function changeColor(id, color) {
+        try {
+            await updateNote(String(id), {
+                color
+            });
+
+        } catch (error) {
+            console.error("Failed to change color:", error);
+        }
+    }
+
+    async function handleArchive(id) {
+        try {
+            await toggleArchive(String(id));
+
+        } catch (error) {
+            console.error("Failed to archive note:", error);
+        }
+    }
 
     const activeNotes = notes.filter(
-        note => !note.isTrashed
+        note => !note.isTrashed && !note.archived
+    );
+
+    const archivedNotes = notes.filter(
+        note => note.archived && !note.isTrashed
     );
 
     const trashedNotes = notes.filter(
         note => note.isTrashed
     );
 
-
     const sortedNotes = [...activeNotes].sort(
         (a, b) => Number(b.isPinned) - Number(a.isPinned)
     );
 
+    const filteredNotes = searchNotes(search).filter(
+        note => !note.isTrashed && !note.archived
+    );
+
+    const sortedFilteredNotes = [...filteredNotes].sort(
+        (a, b) => Number(b.isPinned) - Number(a.isPinned)
+    );
+
     return (
+
         <div className={darkMode ? "app dark" : "app light"}>
 
             <aside className="sidebar">
@@ -147,10 +184,17 @@ function App() {
                     </button>
 
                     <button
+                        className={activeTab === "archive" ? "tab active" : "tab"}
+                        onClick={() => setActiveTab("archive")}
+                    >
+                        Archive: {archivedNotes.length}
+                    </button>
+
+                    <button
                         className={activeTab === "trash" ? "tab active" : "tab"}
                         onClick={() => setActiveTab("trash")}
                     >
-                        Trash-Bin: {trashedNotes.length}
+                        Trash: {trashedNotes.length}
                     </button>
 
                 </nav>
@@ -166,33 +210,74 @@ function App() {
 
             <main className="main-content">
 
+                {loading && (
+                    <div className="loading">
+                        <div className="spinner"></div>
+                        Loading...
+                    </div>
+                )}
+
+                {error && (
+                    <p className="error">
+                        {error}
+                    </p>
+                )}
+
                 {activeTab === "notes" && (
+
                     <div className="notes-section">
 
                         <NoteForm
                             addNote={addNote}
                             editNote={editNote}
-                            updateNote={updateNote}
+                            updateNote={handleUpdate}
                             cancelEdit={cancelEdit}
                         />
 
-                        <NoteList
-                            notes={sortedNotes}
-                            handleEdit={handleEdit}
-                            deleteNote={deleteNote}
-                            togglePin={togglePin}
-                            changeColor={changeColor}
+                        <input
+                            className="search-input"
+                            type="text"
+                            placeholder="Search notes..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
                         />
 
+                        {!loading && (
+                            <NoteList
+                                notes={search ? sortedFilteredNotes : sortedNotes}
+                                handleEdit={handleEdit}
+                                deleteNote={handleDelete}
+                                togglePin={togglePin}
+                                changeColor={changeColor}
+                                toggleArchive={handleArchive}
+                            />
+                        )}
+
                     </div>
+
+                )}
+
+                {activeTab === "archive" && (
+
+                    <NoteList
+                        notes={archivedNotes}
+                        handleEdit={handleEdit}
+                        deleteNote={handleDelete}
+                        togglePin={togglePin}
+                        changeColor={changeColor}
+                        toggleArchive={handleArchive}
+                    />
+
                 )}
 
                 {activeTab === "trash" && (
+
                     <Trash
                         notes={trashedNotes}
                         restoreNote={restoreNote}
                         permanentDelete={permanentDelete}
                     />
+
                 )}
 
             </main>

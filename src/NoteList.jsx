@@ -1,4 +1,3 @@
-
 import NoteCard from "./NoteCard";
 
 function NoteList({
@@ -6,62 +5,35 @@ function NoteList({
     handleEdit,
     deleteNote,
     togglePin,
-    changeColor
+    changeColor,
+    toggleArchive
 }) {
 
-    const pinnedNotes = notes.filter(
-        (note) => note.isPinned
-    );
-
-    const otherNotes = notes.filter(
-        (note) => !note.isPinned
-    );
-
-    function renderNotes(noteArray) {
-        return noteArray.map((note) => (
-            <NoteCard
-                key={note.id}
-                note={note}
-                handleEdit={handleEdit}
-                deleteNote={deleteNote}
-                togglePin={togglePin}
-                changeColor={changeColor}
-            />
-        ));
-    }
-
     return (
-        <div className="notes-container">
+
+        <div className="notes-grid">
 
             {notes.length === 0 ? (
 
                 <p className="empty-message">
-                    No notes available. Create your first note!
+                    No notes found
                 </p>
 
             ) : (
 
-                <>
-                    {pinnedNotes.length > 0 && (
-                        <>
-                            <h2>Pinned Notes</h2>
+                notes.map(note => (
 
-                            <div className="notes-grid">
-                                {renderNotes(pinnedNotes)}
-                            </div>
-                        </>
-                    )}
+                    <NoteCard
+                        key={note.id}
+                        note={note}
+                        handleEdit={handleEdit}
+                        deleteNote={deleteNote}
+                        togglePin={togglePin}
+                        changeColor={changeColor}
+                        toggleArchive={toggleArchive}
+                    />
 
-                    {otherNotes.length > 0 && (
-                        <>
-                            <h2>Other Notes</h2>
-
-                            <div className="notes-grid">
-                                {renderNotes(otherNotes)}
-                            </div>
-                        </>
-                    )}
-                </>
+                ))
 
             )}
 
